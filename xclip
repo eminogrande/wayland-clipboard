@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# xclip replacement for Wayland sessions without an X server: maps to wl-clipboard.
+sel=primary
+mode=in
+target=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -selection) sel="${2:-primary}"; shift ;;
+    -t) target="${2:-}"; shift ;;
+    -d|-loops) shift ;;
+    -o|-out) mode=out ;;
+    -i|-in) mode=in ;;
+    -version) echo "xclip (wl-clipboard shim)"; exit 0 ;;
+    -help|-h) exit 0 ;;
+  esac
+  shift
+done
+
+helper="$(dirname "$(readlink -f "$0")")/wayland-display"
+if [ -x "$helper" ] && ! "$helper" --check "${WAYLAND_DISPLAY:-}" >/dev/null 2>&1; then
+  WAYLAND_DISPLAY="$("$helper")" || {
+    echo "xclip shim: no live Wayland socket in ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" >&2
+    exit 1
+  }
+  export WAYLAND_DISPLAY
+fi
+
+args=()
+[ "$sel" = primary ] && args+=(--primary)
+
+if [ "$mode" = out ]; then
+  case "$target" in
+    TARGETS|MULTIPLE) exec wl-paste "${args[@]}" --list-types ;;
+    "") exec wl-paste "${args[@]}" --no-newline ;;
+    *) exec wl-paste "${args[@]}" --type "$target" --no-newline ;;
+  esac
+fi
+
+if [ -n "$target" ] && [ "$target" != TARGETS ] && [ "$target" != MULTIPLE ]; then
+  exec wl-copy "${args[@]}" --type "$target"
+fi
+exec wl-copy "${args[@]}"

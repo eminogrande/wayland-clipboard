@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# xsel replacement for Wayland sessions without an X server: maps to wl-clipboard.
+sel=primary
+action=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -b|--clipboard) sel=clipboard ;;
+    -p|--primary) sel=primary ;;
+    -s|--secondary) sel=clipboard ;;
+    -i|--input) action=in ;;
+    -o|--output) action=out ;;
+    -c|--clear|-d|--delete) action=clear ;;
+    -a|--append) action=append ;;
+    -l|--logfile|--display) shift ;;
+  esac
+  shift
+done
+
+if [ -z "$action" ]; then
+  if [ -t 0 ]; then action=out; else action=in; fi
+fi
+
+helper="$(dirname "$(readlink -f "$0")")/wayland-display"
+if [ -x "$helper" ] && ! "$helper" --check "${WAYLAND_DISPLAY:-}" >/dev/null 2>&1; then
+  WAYLAND_DISPLAY="$("$helper")" || {
+    echo "xsel shim: no live Wayland socket in ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" >&2
+    exit 1
+  }
+  export WAYLAND_DISPLAY
+fi
+
+args=()
+[ "$sel" = primary ] && args+=(--primary)
+
+case "$action" in
+  out) exec wl-paste "${args[@]}" --no-newline ;;
+  clear) exec wl-copy "${args[@]}" --clear ;;
+  append) { wl-paste "${args[@]}" --no-newline; cat; } | wl-copy "${args[@]}" ;;
+  *) exec wl-copy "${args[@]}" ;;
+esac
