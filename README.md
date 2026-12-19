@@ -16,6 +16,7 @@ Wayland socket themselves and map the X11 command-line onto `wl-clipboard`.
 | `xclip` | `xclip` replacement. Maps `-selection`, `-t`, `-i`, `-o` onto `wl-copy` / `wl-paste`. |
 | `xsel` | `xsel` replacement. Maps `-b`, `-p`, `-i`, `-o`, `-c`, `-a` onto `wl-copy` / `wl-paste`. |
 | `install.sh` | Idempotent setup: links the scripts into `~/.local/bin`, configures tmux and `~/.profile`, patches the sway screenshot binding, reloads. |
+| `profile-clipboard-display.sh` | Installed as `/etc/profile.d/clipboard-display.sh`: fills in `WAYLAND_DISPLAY`/`DISPLAY` for root and `em` when a terminal was started outside the graphical session, never for SSH sessions. |
 
 ## Requirements
 
